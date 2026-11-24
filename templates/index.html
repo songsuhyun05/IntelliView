@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelliView | STAR AI 모의면접 시뮬레이터</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; line-height: 1.6; }
+
+        /* 상단 헤더 */
+        header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo-area { display: flex; align-items: center; gap: 12px; }
+        .logo-area h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+        .badge { background-color: #2563eb; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+        .header-right { display: flex; align-items: center; gap: 14px; }
+        .sub-title { font-size: 13px; color: #94a3b8; }
+
+        .btn-home {
+            display: none;
+            padding: 8px 16px;
+            background-color: rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-home:hover { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+
+        /* 1단계 설정 컨테이너 */
+        .setup-container { max-width: 860px; margin: 36px auto; padding: 0 20px; }
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+            margin-bottom: 24px;
+        }
+        .section-title { font-size: 19px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; color: #0f172a; }
+
+        label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #334155; margin-top: 18px; }
+        label:first-of-type { margin-top: 0; }
+        select, input[type="text"], textarea {
+            width: 100%;
+            padding: 13px 15px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            color: #1e293b;
+            background-color: #fff;
+            transition: border-color 0.2s;
+        }
+        select:focus, input[type="text"]:focus, textarea:focus { outline: none; border-color: #2563eb; }
+        .file-box {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 11px 14px;
+            background: #f8fafc;
+        }
+        textarea { min-height: 115px; resize: vertical; }
+
+        .btn-primary {
+            width: 100%;
+            margin-top: 16px;
+            padding: 14px;
+            background-color: #1d4ed8;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover { background-color: #1e40af; }
+        .btn-primary:disabled { background-color: #94a3b8; cursor: not-allowed; }
+
+        .btn-voice {
+            padding: 6px 13px;
+            background-color: rgba(255, 255, 255, 0.14);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-voice:hover { background-color: rgba(255, 255, 255, 0.25); }
+
+        .btn-followup {
+            width: 100%;
+            margin-top: 14px;
+            padding: 13px;
+            background-color: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-followup:hover { background-color: #b91c1c; }
+
+        .error-box {
+            display: none;
+            margin-top: 14px;
+            padding: 13px 15px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            color: #b91c1c;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* 2단계: 좌측 면접 진행 + 우측 대화 히스토리 2단 레이아웃 */
+        #interview-workspace {
+            display: none;
+            max-width: 1280px;
+            margin: 28px auto;
+            padding: 0 20px;
+            grid-template-columns: 1.35fr 0.95fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* 좌측 화상 면접 스튜디오 */
+        .video-studio {
+            background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090d16 100%);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+            margin-bottom: 18px;
+            border: 1px solid #334155;
+        }
+        .studio-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(15, 23, 42, 0.75);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .rec-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #f87171;
+        }
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            animation: blink 1.4s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+        .round-tag {
+            font-size: 12px;
+            font-weight: 600;
+            color: #cbd5e1;
+            background: rgba(255,255,255,0.08);
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        /* 대형 3D AI 면접관 캐릭터 무대 */
+        .interviewer-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 26px 20px 16px;
+        }
+        .avatar-frame {
+            width: 245px;
+            height: 245px;
+            border-radius: 50%;
+            background-color: #1e293b;
+            border: 4px solid #38bdf8;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 28px rgba(56, 189, 248, 0.35);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+            position: relative;
+        }
+        .avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            display: block;
+        }
+        .avatar-frame.speaking {
+            border-color: #10b981;
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.22), 0 0 38px rgba(16, 185, 129, 0.5);
+            transform: scale(1.03);
+        }
+
+        .interviewer-nametag {
+            margin-top: -15px;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1.5px solid #38bdf8;
+            padding: 4px 22px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 2;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        /* 타자기 스타일 자막 영역 (좌측 정렬, 깔끔한 단일 톤 유지) */
+        .subtitle-bar {
+            background: rgba(0, 0, 0, 0.76);
+            backdrop-filter: blur(6px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 18px 28px 24px;
+            text-align: left;
+        }
+        .subtitle-top {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            max-width: 720px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .subtitle-speaker { font-size: 12px; font-weight: 700; color: #38bdf8; }
+        #question-text {
+            font-size: 17px;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.75;
+            word-break: keep-all;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+            cursor: pointer;
+            max-width: 720px;
+            margin-left: auto;
+            margin-right: auto;
+            text-align: left;
+            min-height: 58px;
+        }
+        .typing-cursor {
+            display: inline-block;
+            color: #ffffff;
+            font-weight: 800;
+            margin-left: 2px;
+            animation: cursorBlink 0.7s infinite;
+        }
+        @keyframes cursorBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .q-skip-hint {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-top: 8px;
+            text-align: left;
+        }
+
+        /* 답변 입력 콘솔 */
+        .answer-console {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+            border: 1.5px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        .console-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .star-guide-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .guide-pill { font-size: 12px; font-weight: 600; color: #475569; background: #f1f5f9; padding: 3px 9px; border-radius: 6px; }
+
+        /* 최신 STAR 피드백 대시보드 */
+        #feedback-section { display: none; }
+        .score-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .score-value { font-size: 26px; font-weight: 800; color: #1d4ed8; }
+        .star-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .star-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+        .star-tag { display: inline-block; font-size: 11px; font-weight: 800; color: #1d4ed8; background: #dbeafe; padding: 2px 8px; border-radius: 6px; margin-bottom: 5px; }
+        .star-desc { font-size: 13px; color: #334155; }
+        .tip-box { background: #fefce8; border: 1px solid #fef08a; padding: 14px; border-radius: 10px; margin-bottom: 16px; }
+        .tip-title { font-size: 13px; font-weight: 700; color: #854d0e; margin-bottom: 4px; }
+        .tip-text { font-size: 13px; color: #713f12; }
+        .followup-preview { background: #fef2f2; border: 1px solid #fecaca; padding: 15px; border-radius: 10px; }
+        .followup-label { font-size: 12px; font-weight: 700; color: #dc2626; margin-bottom: 5px; }
+        .followup-q { font-size: 14px; font-weight: 700; color: #7f1d1d; }
+
+        /* 우측: 대화 기록 및 클릭 시 피드백 복기 패널 */
+        .history-panel {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 22px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.07);
+            border: 1.5px solid #e2e8f0;
+            position: sticky;
+            top: 84px;
+            max-height: calc(100vh - 110px);
+            overflow-y: auto;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1.5px solid #f1f5f9;
+        }
+        .history-title { font-size: 16px; font-weight: 800; color: #0f172a; }
+        .history-count { font-size: 12px; font-weight: 700; background: #e0e7ff; color: #1d4ed8; padding: 3px 10px; border-radius: 999px; }
+        .history-empty {
+            text-align: center;
+            padding: 36px 16px;
+            color: #94a3b8;
+            font-size: 14px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px dashed #cbd5e1;
+        }
+
+        .history-card {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 14px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .history-card:hover { border-color: #3b82f6; background: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08); }
+        .history-card.active { border-color: #2563eb; background: #ffffff; }
+
+        .hc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .hc-interviewer-badge { display: flex; align-items: center; gap: 8px; }
+        .hc-mini-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center top;
+            border: 1.5px solid #38bdf8;
+        }
+        .hc-round { font-size: 12px; font-weight: 800; color: #1d4ed8; }
+        .hc-score { font-size: 12px; font-weight: 800; color: #059669; background: #d1fae5; padding: 2px 8px; border-radius: 6px; }
+        .hc-question { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; line-height: 1.45; }
+        .hc-answer-box {
+            background: #eff6ff;
+            border-left: 3px solid #2563eb;
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+        .hc-toggle-hint {
+            margin-top: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #2563eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hc-feedback-detail {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 12.5px;
+        }
+        .history-card.active .hc-feedback-detail { display: block; }
+        .mini-star { margin-bottom: 6px; color: #334155; line-height: 1.45; }
+        .mini-star strong { color: #1d4ed8; }
+        .mini-tip {
+            margin-top: 8px;
+            padding: 9px 11px;
+            background: #fefce8;
+            border-radius: 8px;
+            color: #713f12;
+            line-height: 1.45;
+        }
+
+        @media (max-width: 960px) {
+            #interview-workspace { grid-template-columns: 1fr; }
+            .history-panel { position: static; max-height: none; }
+            .star-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-area">
+        <h1>🎯 IntelliView</h1>
+        <span class="badge">STAR AI 면접 시뮬레이터</span>
+    </div>
+    <div class="header-right">
+        <span class="sub-title">전 직종 맞춤형 1:1 실전 AI 면접 코칭</span>
+        <button class="btn-home" id="home-btn" onclick="goHome()">🏠 시작화면으로</button>
+    </div>
+</header>
+
+<!-- 1단계: 지원 분야 및 자기소개서 등록 -->
+<div class="setup-container" id="setup-section">
+    <div class="card">
+        <div class="section-title">📄 1단계: 지원 직무(직업) 선택 및 자기소개서 등록</div>
+
+        <label for="job_role">지원 직무 및 직업 분야</label>
+        <select id="job_role" onchange="toggleCustomJob(this)">
+            <optgroup label="🏅 예체능 · 전문 기술직">
+                <option value="프로 스포츠 선수 / 운동선수 (경기력, 멘탈 관리, 팀워크)">프로 스포츠 선수 / 운동선수</option>
+                <option value="셰프 / 요리사 / 조리사 (메뉴 개발, 주방 운영, 위생)">셰프 / 요리사 / 조리사</option>
+                <option value="디자이너 / 영상·콘텐츠 크리에이터">디자이너 / 콘텐츠 크리에이터</option>
+            </optgroup>
+            <optgroup label="💻 IT · 소프트웨어 · 엔지니어링">
+                <option value="백엔드 개발자 (Server / DB / API)" selected>백엔드 개발자 (Server / DB / API)</option>
+                <option value="프론트엔드 개발자 (Web / App / UI)">프론트엔드 개발자 (Web / App / UI)</option>
+                <option value="AI / 데이터 엔지니어 (ML / 데이터 분석)">AI / 데이터 엔지니어</option>
+                <option value="임베디드 / 하드웨어 / 로봇 엔지니어">임베디드 / 하드웨어 엔지니어</option>
+            </optgroup>
+            <optgroup label="🏛️ 공공 · 사무 · 비즈니스">
+                <option value="공무원 / 공기업 사무직 (행정, 정책 기획, 민원 대응)">공무원 / 공기업 사무직</option>
+                <option value="서비스 기획자 / PM (프로덕트 매니저)">서비스 기획자 / PM</option>
+                <option value="마케팅 / 영업 / 브랜드 매니저">마케팅 / 영업 / 브랜드 매니저</option>
+                <option value="인사(HR) / 총무 / 재무·회계">인사(HR) / 경영지원 / 재무</option>
+            </optgroup>
+            <optgroup label="🏥 의료 · 교육 · 서비스">
+                <option value="간호사 / 의료·보건 전문직">간호사 / 의료·보건 전문직</option>
+                <option value="교사 / 강사 / 교육 전문가">교사 / 강사 / 교육 전문가</option>
+            </optgroup>
+            <optgroup label="✍️ 기타">
+                <option value="CUSTOM">직접 직업/직무 입력하기...</option>
+            </optgroup>
+        </select>
+
+        <input type="text" id="custom_job_role" placeholder="예: 바리스타, 소방관, 항공기 승무원, 연구원 등 직업명을 입력하세요" style="display: none; margin-top: 10px;">
+
+        <label for="resume_file">자기소개서 파일 업로드 (PDF 또는 DOCX)</label>
+        <div class="file-box">
+            <input type="file" id="resume_file" accept=".pdf,.docx">
+        </div>
+
+        <label for="resume_text">또는 자기소개서 텍스트 직접 붙여넣기</label>
+        <textarea id="resume_text" placeholder="경험, 문제 해결 사례, 성과 등이 담긴 자기소개서 내용을 입력하세요..."></textarea>
+
+        <button class="btn-primary" id="start-btn" onclick="startInterview()">AI 면접관 입장 및 모의면접 시작하기</button>
+        <div class="error-box" id="setup-error"></div>
+    </div>
+</div>
+
+<!-- 2단계: 좌측 실전 면접 + 우측 대화 히스토리/피드백 복기 패널 -->
+<div id="interview-workspace">
+    <!-- 좌측 메인 컬럼 -->
+    <div class="main-interview-col">
+        <div class="video-studio">
+            <div class="studio-header">
+                <div class="rec-indicator">
+                    <span class="rec-dot"></span>
+                    <span>LIVE INTERVIEW CAM</span>
+                </div>
+                <span class="round-tag" id="question-round">질문 #1 · 자소서 기반 검증</span>
+            </div>
+
+            <!-- 세션 내내 동일하게 유지되는 고화질 3D 면접관 -->
+            <div class="interviewer-stage">
+                <div class="avatar-frame" id="avatar-frame"></div>
+                <div class="interviewer-nametag" id="interviewer-title">면접관</div>
+            </div>
+
+            <div class="subtitle-bar">
+                <div class="subtitle-top">
+                    <span class="subtitle-speaker" id="subtitle-speaker-label">[면접관 질문 자막]</span>
+                    <button class="btn-voice" onclick="replayQuestion()">🔊 음성·자막 다시 보기</button>
+                </div>
+                <div id="question-text">면접관이 질문을 준비하고 있습니다...</div>
+            </div>
+        </div>
+
+        <div class="answer-console">
+            <div class="console-header">
+                <span style="font-size: 16px; font-weight: 700; color: #0f172a;">✍️ 지원자 답변 작성</span>
+                <span id="char-count" style="font-size: 13px; font-weight: 600; color: #64748b;">0자</span>
+            </div>
+            <div class="star-guide-pills">
+                <span class="guide-pill">① 상황(S)</span>
+                <span class="guide-pill">② 과제(T)</span>
+                <span class="guide-pill">③ 구체적 행동(A)</span>
+                <span class="guide-pill">④ 결과·성과(R)</span>
+            </div>
+            <textarea id="answer-input" oninput="updateCharCount()" placeholder="면접관의 질문을 보며 상황(S) - 과제(T) - 행동(A) - 결과(R) 순서로 답변을 작성해 보세요..."></textarea>
+            <button class="btn-primary" id="submit-answer-btn" onclick="submitAnswer()">답변 제출 및 STAR 정밀 피드백 받기</button>
+            <div class="error-box" id="interview-error"></div>
+        </div>
+
+        <div class="card" id="feedback-section">
+            <div class="section-title">📊 방금 제출한 답변 STAR 정밀 진단</div>
+
+            <div class="score-banner">
+                <div>
+                    <div style="font-size: 14px; font-weight: 700; color: #1e40af;">종합 답변 완성도 점수</div>
+                    <div style="font-size: 13px; color: #3b82f6;">논리 구조 및 직무 적합성 기준</div>
+                </div>
+                <div class="score-value"><span id="score-num">0</span>점</div>
+            </div>
+
+            <div class="star-grid">
+                <div class="star-item">
+                    <span class="star-tag">S · Situation (상황)</span>
+                    <div class="star-desc" id="star-s"></div>
+                </div>
+                <div class="star-item">
+                    <span class="star-tag">T · Task (과제)</span>
+                    <div class="star-desc" id="star-t"></div>
+                </div>
+                <div class="star-item">
+                    <span class="star-tag">A · Action (행동)</span>
+                    <div class="star-desc" id="star-a"></div>
+                </div>
+                <div class="star-item">
+                    <span class="star-tag">R · Result (결과)</span>
+                    <div class="star-desc" id="star-r"></div>
+                </div>
+            </div>
+
+            <div class="tip-box">
+                <div class="tip-title">💡 합격률을 높이는 답변 보완 코칭</div>
+                <div class="tip-text" id="improvement-tip"></div>
+            </div>
+
+            <div class="followup-preview">
+                <div class="followup-label">🔥 면접관의 압박 꼬리물기 질문 예고</div>
+                <div class="followup-q" id="next-followup-text"></div>
+                <button class="btn-followup" onclick="proceedFollowup()">이 압박 꼬리물기 질문에 이어서 답변하기 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 우측 대화 기록 & 클릭 시 AI 피드백 복기 패널 -->
+    <aside class="history-panel">
+        <div class="history-header">
+            <span class="history-title">🗂️ 면접 대화 기록</span>
+            <span class="history-count" id="history-count">총 0건</span>
+        </div>
+        <div id="history-list">
+            <div class="history-empty">
+                아직 완료된 문답이 없습니다.<br>
+                답변을 제출하면 이곳에 질문·답변이 기록되며,<br>
+                <strong>답변을 클릭해 AI 피드백을 다시 볼 수 있습니다.</strong>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+    let currentQuestion = "";
+    let resumeContext = "";
+    let nextFollowupQuestion = "";
+    let questionCount = 1;
+    let interviewHistory = [];
+    let sessionInterviewerImg = "";
+    let typingTimer = null;
+    let isTypingDone = false;
+
+    // 직군별 안경 타입 판별 + 성별 랜덤 배정 (.png 기준)
+    function assignSessionInterviewer(jobRole) {
+        const role = jobRole.toLowerCase();
+        const isFemale = Math.random() < 0.5;
+        const genderSuffix = isFemale ? "f" : "m";
+
+        // 1) 의료/보건/연구직 -> 무테 안경 + 양복
+        if (role.includes("간호") || role.includes("의료") || role.includes("보건") || role.includes("의사") || role.includes("약사") || role.includes("연구")) {
+            sessionInterviewerImg = `/static/images/med_${genderSuffix}.png`;
+        }
+        // 2) 개발자/IT/데이터/기획/사무/재무 등 컴퓨터 모니터 업무 직군 -> 뿔테 안경 + 양복
+        else if (
+            role.includes("개발") || role.includes("ai") || role.includes("데이터") ||
+            role.includes("임베디드") || role.includes("엔지니어") || role.includes("디자이너") ||
+            role.includes("기획") || role.includes("pm") || role.includes("재무") || role.includes("회계")
+        ) {
+            sessionInterviewerImg = `/static/images/tech_${genderSuffix}.png`;
+        }
+        // 3) 운동선수, 요리사, 공무원, 소방관 등 현장/일반 직군 -> 안경 미착용 + 양복
+        else {
+            sessionInterviewerImg = `/static/images/gen_${genderSuffix}.png`;
+        }
+
+        const frame = document.getElementById("avatar-frame");
+        frame.innerHTML = `<img src="${sessionInterviewerImg}" alt="면접관">`;
+        document.getElementById("interviewer-title").innerText = "면접관";
+        document.getElementById("subtitle-speaker-label").innerText = "[면접관 질문 자막]";
+    }
+
+    // 순수 타자기 스타일: 색상 변경 없이 왼쪽부터 또박또박 타이핑 후 그대로 유지
+    function displayQuestionWithTypewriter(fullText) {
+        if (typingTimer) clearInterval(typingTimer);
+        const qEl = document.getElementById("question-text");
+        isTypingDone = false;
+        let idx = 0;
+
+        // 자막 영역 클릭 시 즉시 전체 문장 표시
+        qEl.onclick = () => {
+            if (!isTypingDone) {
+                clearInterval(typingTimer);
+                isTypingDone = true;
+                qEl.innerHTML = escapeHtml(fullText);
+            }
+        };
+
+        typingTimer = setInterval(() => {
+            idx += 1;
+            const currentSlice = escapeHtml(fullText.slice(0, idx));
+            qEl.innerHTML = `${currentSlice}<span class="typing-cursor">▍</span><span class="q-skip-hint">자막을 클릭하면 전체 문장이 바로 표시됩니다</span>`;
+
+            if (idx >= fullText.length) {
+                clearInterval(typingTimer);
+                isTypingDone = true;
+                qEl.innerHTML = escapeHtml(fullText);
+            }
+        }, 70);
+    }
+
+    function toggleCustomJob(selectEl) {
+        const customInput = document.getElementById("custom_job_role");
+        if (selectEl.value === "CUSTOM") {
+            customInput.style.display = "block";
+            customInput.focus();
+        } else {
+            customInput.style.display = "none";
+        }
+    }
+
+    function getSelectedJobRole() {
+        const selectEl = document.getElementById("job_role");
+        if (selectEl.value === "CUSTOM") {
+            const customVal = document.getElementById("custom_job_role").value.trim();
+            return customVal || "일반 직무 지원자";
+        }
+        return selectEl.value;
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById("answer-input").value.length;
+        document.getElementById("char-count").innerText = len + "자";
+    }
+
+    function speakQuestion() {
+        if (!currentQuestion || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const frame = document.getElementById("avatar-frame");
+        const utterance = new SpeechSynthesisUtterance(currentQuestion);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.95;
+
+        utterance.onstart = () => frame.classList.add("speaking");
+        utterance.onend = () => frame.classList.remove("speaking");
+        utterance.onerror = () => frame.classList.remove("speaking");
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function replayQuestion() {
+        if (!currentQuestion) return;
+        displayQuestionWithTypewriter(currentQuestion);
+        speakQuestion();
+    }
+
+    function goHome() {
+        if (interviewHistory.length > 0) {
+            const ok = confirm("시작화면으로 돌아가시겠습니까? 현재 진행 중인 면접 대화 기록이 초기화됩니다.");
+            if (!ok) return;
+        }
+        if (typingTimer) clearInterval(typingTimer);
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        currentQuestion = "";
+        resumeContext = "";
+        nextFollowupQuestion = "";
+        questionCount = 1;
+        interviewHistory = [];
+        sessionInterviewerImg = "";
+
+        document.getElementById("answer-input").value = "";
+        updateCharCount();
+        document.getElementById("feedback-section").style.display = "none";
+        document.getElementById("interview-error").style.display = "none";
+        document.getElementById("setup-error").style.display = "none";
+        renderHistoryList();
+
+        document.getElementById("interview-workspace").style.display = "none";
+        document.getElementById("home-btn").style.display = "none";
+        document.getElementById("setup-section").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHistoryList() {
+        const listEl = document.getElementById("history-list");
+        const countEl = document.getElementById("history-count");
+        countEl.innerText = `총 ${interviewHistory.length}건`;
+
+        if (interviewHistory.length === 0) {
+            listEl.innerHTML = `
+                <div class="history-empty">
+                    아직 완료된 문답이 없습니다.<br>
+                    답변을 제출하면 이곳에 질문·답변이 기록되며,<br>
+                    <strong>답변을 클릭해 AI 피드백을 다시 볼 수 있습니다.</strong>
+                </div>`;
+            return;
+        }
+
+        listEl.innerHTML = interviewHistory.map((item, idx) => `
+            <div class="history-card ${idx === interviewHistory.length - 1 ? 'active' : ''}" onclick="toggleHistoryDetail(this)">
+                <div class="hc-top">
+                    <div class="hc-interviewer-badge">
+                        <img class="hc-mini-avatar" src="${item.interviewerImg}" alt="면접관">
+                        <span class="hc-round">면접관 Q${item.round} · ${item.round === 1 ? '기본 검증' : '꼬리물기'}</span>
+                    </div>
+                    <span class="hc-score">${item.feedback.score}점</span>
+                </div>
+                <div class="hc-question">${escapeHtml(item.question)}</div>
+                <div class="hc-answer-box">🙋‍♂️ ${escapeHtml(item.answer)}</div>
+                <div class="hc-toggle-hint">
+                    <span>💡 클릭하여 AI 피드백 접기/펼치기</span>
+                    <span>▼</span>
+                </div>
+                <div class="hc-feedback-detail">
+                    <div class="mini-star"><strong>[S 상황]</strong> ${escapeHtml(item.feedback.star_analysis.S)}</div>
+                    <div class="mini-star"><strong>[T 과제]</strong> ${escapeHtml(item.feedback.star_analysis.T)}</div>
+                    <div class="mini-star"><strong>[A 행동]</strong> ${escapeHtml(item.feedback.star_analysis.A)}</div>
+                    <div class="mini-star"><strong>[R 결과]</strong> ${escapeHtml(item.feedback.star_analysis.R)}</div>
+                    <div class="mini-tip"><strong>✨ 보완 코칭:</strong> ${escapeHtml(item.feedback.improvement_tip)}</div>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function toggleHistoryDetail(cardEl) {
+        cardEl.classList.toggle("active");
+    }
+
+    function escapeHtml(str) {
+        if (!str) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    async function startInterview() {
+        const btn = document.getElementById("start-btn");
+        const errorBox = document.getElementById("setup-error");
+        const selectedRole = getSelectedJobRole();
+        errorBox.style.display = "none";
+
+        const formData = new FormData();
+        formData.append("job_role", selectedRole);
+        formData.append("resume_text", document.getElementById("resume_text").value);
+
+        const fileInput = document.getElementById("resume_file");
+        if (fileInput.files.length > 0) {
+            formData.append("resume_file", fileInput.files[0]);
+        }
+
+        btn.disabled = true;
+        btn.innerText = "면접관이 입장하여 자기소개서를 검토 중입니다...";
+
+        try {
+            const res = await fetch("/generate_question", { method: "POST", body: formData });
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || "질문 생성에 실패했습니다.");
+            }
+
+            currentQuestion = data.question;
+            resumeContext = data.resume_context;
+            questionCount = 1;
+            interviewHistory = [];
+
+            assignSessionInterviewer(selectedRole);
+            renderHistoryList();
+
+            document.getElementById("question-round").innerText = "질문 #1 · 자소서 기반 검증";
+            document.getElementById("setup-section").style.display = "none";
+            document.getElementById("interview-workspace").style.display = "grid";
+            document.getElementById("home-btn").style.display = "inline-block";
+
+            displayQuestionWithTypewriter(currentQuestion);
+            speakQuestion();
+        } catch (err) {
+            errorBox.innerText = "⚠️ " + err.message;
+            errorBox.style.display = "block";
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "AI 면접관 입장 및 모의면접 시작하기";
+        }
+    }
+
+    async function submitAnswer() {
+        const btn = document.getElementById("submit-answer-btn");
+        const errorBox = document.getElementById("interview-error");
+        const answerText = document.getElementById("answer-input").value.trim();
+        errorBox.style.display = "none";
+
+        if (!answerText) {
+            errorBox.innerText = "⚠️ 답변을 먼저 입력해 주세요.";
+            errorBox.style.display = "block";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = "면접관이 STAR 기법으로 답변을 정밀 분석 중입니다...";
+
+        try {
+            const res = await fetch("/evaluate_answer", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    job_role: getSelectedJobRole(),
+                    question: currentQuestion,
+                    answer: answerText,
+                    resume_context: resumeContext
+                })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || "피드백 생성에 실패했습니다.");
+            }
+
+            interviewHistory.push({
+                round: questionCount,
+                interviewerImg: sessionInterviewerImg,
+                question: currentQuestion,
+                answer: answerText,
+                feedback: data
+            });
+            renderHistoryList();
+
+            document.getElementById("score-num").innerText = data.score;
+            document.getElementById("star-s").innerText = data.star_analysis.S;
+            document.getElementById("star-t").innerText = data.star_analysis.T;
+            document.getElementById("star-a").innerText = data.star_analysis.A;
+            document.getElementById("star-r").innerText = data.star_analysis.R;
+            document.getElementById("improvement-tip").innerText = data.improvement_tip;
+
+            nextFollowupQuestion = data.followup_question;
+            document.getElementById("next-followup-text").innerText = nextFollowupQuestion;
+
+            document.getElementById("feedback-section").style.display = "block";
+            document.getElementById("feedback-section").scrollIntoView({ behavior: "smooth" });
+        } catch (err) {
+            errorBox.innerText = "⚠️ " + err.message;
+            errorBox.style.display = "block";
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "답변 제출 및 STAR 정밀 피드백 받기";
+        }
+    }
+
+    function proceedFollowup() {
+        if (!nextFollowupQuestion) return;
+        questionCount += 1;
+        currentQuestion = nextFollowupQuestion;
+
+        document.getElementById("question-round").innerText = `질문 #${questionCount} · 심층 꼬리물기 검증`;
+        document.getElementById("answer-input").value = "";
+        updateCharCount();
+        document.getElementById("feedback-section").style.display = "none";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        displayQuestionWithTypewriter(currentQuestion);
+        speakQuestion();
+    }
+</script>
+
+</body>
+</html>
